@@ -9,6 +9,7 @@ router = APIRouter(prefix="/llm", tags=["llm"])
 
 class ChatRequest(BaseModel):
     message: str
+    system_prompt: str | None = None
 
 
 class ChatResponse(BaseModel):
@@ -25,5 +26,5 @@ def chat_with_llm(
     body: ChatRequest,
     service: LLMService = Depends(get_llm_service),
 ) -> ChatResponse:
-    answer = service.ask(body.message)
+    answer = service.ask(body.message, system_prompt=body.system_prompt)
     return ChatResponse(user_message=body.message, llm_response=answer)

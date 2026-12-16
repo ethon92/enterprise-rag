@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import requests
 
 from llm.providers.base_provider import BaseLLMProvider
@@ -9,19 +11,35 @@ class OllamaProvider(BaseLLMProvider):
         self,
         base_url: str,
         model: str,
-        temperature: float = 0.2,
-        num_predict: int = 512,
+        temperature: float,
+        num_predict: int,
+        system_prompt: str | None = None,
     ):
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.temperature = temperature
         self.num_predict = num_predict
 
+        # 讀取系統提示詞，從 prompts/system_prompt.txt 文件中讀取內容，並去除首尾空白字符。
+        if system_prompt is None:
+            prompt_path = (
+                Path(__file__).resolve().parents[2]
+                / "prompts"
+                / "system_prompt.txt"
+            )
+            system_prompt = prompt_path.read_text(encoding="utf-8").strip()
+
+        self.system_prompt = system_prompt
+
     def generate(
         self,
         prompt: str,
         system_prompt: str | None = None
     ) -> str:
+
+        effective_system_prompt = (
+            system_prompt if system_prompt is not None else self.system_prompt
+        )
 
         payload = {
             "model": self.model,
@@ -34,8 +52,8 @@ class OllamaProvider(BaseLLMProvider):
             },
         }
 
-        if system_prompt:
-            payload["system"] = system_prompt
+        if effective_system_prompt:
+            payload["system"] = effective_system_prompt
 
         response = requests.post(
             f"{self.base_url}/api/generate",
