@@ -14,10 +14,26 @@ class GenerationSettings(BaseModel):
     num_predict: int
 
 
+class EmbeddingSettings(BaseModel):
+    model: str
+
+
+class ChromaSettings(BaseModel):
+    collection: str
+    persist_directory: str
+
+
+class RagSettings(BaseModel):
+    top_k: int = 4
+
+
 class Settings(BaseModel):
     provider: str
     ollama: OllamaSettings
     generation: GenerationSettings
+    embedding: EmbeddingSettings
+    chroma: ChromaSettings
+    rag: RagSettings
 
 # 定義一個函數，用於從 "model_config.yaml" 文件中加載設置，並返回一個 Settings 實例。
 def load_settings() -> Settings:
