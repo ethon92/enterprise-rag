@@ -24,4 +24,14 @@ embedding:
 
 # 這裡設定了 RAG（檢索增強生成）相關的配置，包括向量數據庫的集合名稱、持久化目錄以及檢索時返回的 top_k 結果數量。
 rag:
-  top_k: 4
+  top_k: 5
+
+evaluation:
+  dataset_path: evaluation/datasets/core_v2.json
+  report_directory: evaluation/reports
+  judge_model: qwen3.5:4b
+  judge_num_predict: 1024
+  faithfulness_num_predict: 2048
+  metric_concurrency: 1
+  request_timeout: 600
+  version: 2.0.0

@@ -27,6 +27,21 @@ class RagSettings(BaseModel):
     top_k: int = 4
 
 
+class EvaluationSettings(BaseModel):
+    """集中保存評估資料集、報告位置與本機 judge 模型的執行參數。"""
+
+    dataset_path: str
+    report_directory: str
+    judge_model: str
+    judge_num_predict: int = 512
+    faithfulness_num_predict: int = 2048
+    # 單一 Ollama judge 同時只跑一個 Ragas 指標，減少本機推論資源競爭與請求逾時。
+    metric_concurrency: int = 1
+    # 評估模型在長 prompt 下可能需要較久生成，統一控制 judge 與 embedding client 的期限。
+    request_timeout: int = 600
+    version: str = "2.0.0"
+
+
 class Settings(BaseModel):
     provider: str
     ollama: OllamaSettings
@@ -34,6 +49,8 @@ class Settings(BaseModel):
     embedding: EmbeddingSettings
     chroma: ChromaSettings
     rag: RagSettings
+    # 評估設定沿用同一份 YAML，避免資料集及 judge 參數散落在程式碼中。
+    evaluation: EvaluationSettings
 
 # 定義一個函數，用於從 "model_config.yaml" 文件中加載設置，並返回一個 Settings 實例。
 def load_settings() -> Settings:

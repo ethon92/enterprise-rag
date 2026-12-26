@@ -1,0 +1,47 @@
+{
+  "dataset_id": "enterprise-rag-core",
+  "version": "2.0.0",
+  "description": "包含資通訊與電信服務文件的五題核心 RAG 評估集，涵蓋產品功能、產業價值鏈、雲端資料中心、關鍵技術及文件未提供的價格資訊。",
+  "cases": [
+    {
+      "id": "ict-netcore-core-functions",
+      "question": "資通訊產業中NetCore-X9000 具備哪些核心功能？",
+      "reference_answer": "NetCore-X9000 是企業核心交換器，具備 100GbE 高速光纖埠、冗餘電源設計、SDN 自動化流量調度，以及微隔離安全機制。",
+      "relevant_pages": [
+        { "source": "資通訊產業與企業產品參考文件（RAG範例）.pdf", "page": 1 }
+      ]
+    },
+    {
+      "id": "ict-value-chain",
+      "question": "資通訊產業價值鏈結構?",
+      "reference_answer": "上游是零組件與基礎技術供應商，包含 IC 設計、晶圓代工、記憶體、PCB、光通訊元件及射頻晶片；中游是設備製造與系統組裝，包含網通設備廠、伺服器 ODM/OEM、工業電腦與終端消費性電子品牌商；下游是通路、電信與應用服務，包含電信營運商、雲端服務供應商、系統整合商及企業終端客戶。",
+      "relevant_pages": [
+        { "source": "資通訊產業與企業產品參考文件（RAG範例）.pdf", "page": 2 }
+      ]
+    },
+    {
+      "id": "telco-cloud-data-center",
+      "question": "電信服務業中雲端與資料中心的內容有哪些?",
+      "reference_answer": "UniCloud IDC 提供 Tier III 等級高穩定資料中心機櫃租賃、異地備援專線、跨國 MPLS VPN 與多雲直連（Direct Connect）服務。",
+      "relevant_pages": [
+        { "source": "電信服務業與企業產品參考文件（RAG範例）.pdf", "page": 2 }
+      ]
+    },
+    {
+      "id": "telco-key-technologies",
+      "question": "電信服務業有哪些關鍵技術?",
+      "reference_answer": "文件列出四項趨勢：5G-Advanced（5.5G），提升上行頻寬、定位精準度與能源效率；非地面網路（NTN）及低軌衛星（LEO）整合，延伸偏遠、海事與航空通訊；AI 智慧網路維運（AIOps），預測流量及設備異常並自動節能與排障；綠色電信與淨零轉型，導入再生能源、液冷機房及高能效設備。",
+      "relevant_pages": [
+        { "source": "電信服務業與企業產品參考文件（RAG範例）.pdf", "page": 2 }
+      ]
+    },
+    {
+      "id": "telco-ftth-price",
+      "question": "光世代的售價為多少?",
+      "reference_answer": "文件沒有提供光世代 Fiber Pro 的售價。文件說明此方案提供對稱式高速 FTTH 連線、內建 Wi-Fi 6/7 路由器與固定 IP 選項，並支援多裝置穩定併發傳輸；但未列出價格，因此無法根據此文件確認售價。",
+      "relevant_pages": [
+        { "source": "電信服務業與企業產品參考文件（RAG範例）.pdf", "page": 1 }
+      ]
+    }
+  ]
+}

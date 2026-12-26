@@ -6,3 +6,4 @@ pydantic==2.14.4
 PyMuPDF==2.2
 chromadb==1.5.9
 langchain-text-splitters==1.2.0
+ragas==0.4.4
