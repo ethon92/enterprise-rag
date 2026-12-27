@@ -1,10 +1,16 @@
 """提供 Enterprise RAG 作品展示介面，並透過 HTTP 呼叫 FastAPI 後端。"""
 
 from pathlib import Path
+import sys
 
 import pymupdf
 import requests
 import streamlit as st
+
+# Community Cloud 從 frontend/ 子目錄執行入口檔，先加入專案根目錄才能匯入共用模組。
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from config.setting import load_settings
 from ingestion.chunking import chunk_pages
@@ -17,7 +23,6 @@ from rag.rag_service import RAGService
 from rag.retriever import RAGRetriever
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
 PDF_DIRECTORY = PROJECT_ROOT / "ingestion" / "docs"
 
 
