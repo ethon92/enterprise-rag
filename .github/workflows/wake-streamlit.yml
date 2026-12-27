@@ -1,0 +1,41 @@
+name: Keep Streamlit app awake
+
+on:
+  # 每 8 小時造訪一次，縮短兩次檢查間隔，避免長時間沒有流量時進入休眠。
+  # GitHub cron 使用 UTC；選擇非整點分鐘以避開排程尖峰。
+  schedule:
+    - cron: "17 */8 * * *"
+  # 允許從 GitHub Actions 頁面手動執行，方便第一次部署後立即驗證。
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wake-streamlit-app
+  cancel-in-progress: false
+
+jobs:
+  visit-and-wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 取得專案程式碼
+        uses: actions/checkout@v5
+
+      - name: 設定 Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: 安裝 Playwright
+        run: npm install --no-save --no-package-lock playwright
+
+      - name: 安裝 Chromium 與執行環境
+        run: npx playwright install --with-deps chromium
+
+      - name: 檢查並喚醒 Streamlit app
+        env:
+          # 未設定 repository variable 時，腳本會使用專案的預設部署網址。
+          STREAMLIT_APP_URL: ${{ vars.STREAMLIT_APP_URL }}
+        run: node scripts/wake_streamlit.mjs
