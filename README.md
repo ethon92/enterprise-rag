@@ -22,20 +22,6 @@ uv run python -m uvicorn api.main:app --reload
 uv run python -m streamlit run frontend/streamlit_app.py
 ```
 
-## 部署到 Streamlit Community Cloud
-
-1. 將專案推送到 GitHub，並在 Streamlit Community Cloud 建立 App。
-2. 將主程式路徑設為 `frontend/streamlit_app.py`。
-3. 在 App 的 Secrets 設定加入 OpenRouter API key：
-
-```toml
-OPENROUTER_API_KEY = "sk-or-v1-your-key"
-```
-
-部署模式選擇 Community Cloud / OpenRouter 後，前端使用 `openrouter/free` 產生回答，並用 FastEmbed 的 `BAAI/bge-small-zh-v1.5` 在 App 執行環境內嵌入專案 PDF。Chroma 使用記憶體索引，App 啟動時會從 `ingestion/docs` 重新建立。OpenRouter key 只放在 Streamlit App Secrets，不要提交真正的 key 到 GitHub。
-
-第一次啟動會下載 embedding 模型並建立索引，因此需要等待一段時間。`openrouter/free` 會在可用免費模型間路由，供應模型與免費額度可能變動。
-
 若尚未建立向量索引，先執行：
 
 ```powershell

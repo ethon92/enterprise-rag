@@ -11,5 +11,5 @@ chroma_db/
 AGENTS.md
 check/
 reports/
-datasets/test.json
+evaluation/datasets/test.json
 *.bat
