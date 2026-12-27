@@ -5,8 +5,14 @@ import chromadb
 # ChromaVectorStore 是一個用於將文本塊和其嵌入向量存儲到 Chroma 向量數據庫的類。
 # 它提供了初始化 Chroma 客戶端、創建或獲取集合，以及替換特定源的文本塊和嵌入的方法。
 class ChromaVectorStore:
-    def __init__(self, persist_directory: str | Path, collection_name: str):
-        self.client = chromadb.PersistentClient(path=str(persist_directory))
+    def __init__(self, persist_directory: str | Path | None, collection_name: str):
+        # Streamlit Cloud 使用記憶體版 collection，避免把暫存磁碟誤當成持久資料庫。
+        # 本機 API 和 ingestion 仍傳入資料夾路徑，沿用既有的持久化行為。
+        self.client = (
+            chromadb.EphemeralClient()
+            if persist_directory is None
+            else chromadb.PersistentClient(path=str(persist_directory))
+        )
         self.collection = self.client.get_or_create_collection(
             name=collection_name,
             metadata={"hnsw:space": "cosine"},

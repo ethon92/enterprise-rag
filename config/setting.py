@@ -9,6 +9,13 @@ class OllamaSettings(BaseModel):
     model: str
 
 
+class OpenRouterSettings(BaseModel):
+    """保存雲端聊天模型的相容 API 網址與模型路由名稱。"""
+
+    base_url: str = "https://openrouter.ai/api/v1"
+    model: str = "openrouter/free"
+
+
 class GenerationSettings(BaseModel):
     temperature: float
     num_predict: int
@@ -45,6 +52,7 @@ class EvaluationSettings(BaseModel):
 class Settings(BaseModel):
     provider: str
     ollama: OllamaSettings
+    openrouter: OpenRouterSettings
     generation: GenerationSettings
     embedding: EmbeddingSettings
     chroma: ChromaSettings

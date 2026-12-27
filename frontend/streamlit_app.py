@@ -6,9 +6,62 @@ import pymupdf
 import requests
 import streamlit as st
 
+from config.setting import load_settings
+from ingestion.chunking import chunk_pages
+from ingestion.loaders.pdf_loader import load_pdf
+from ingestion.stores.chroma_store import ChromaVectorStore
+from llm.providers.fastembed_embeddings import FastEmbedder
+from llm.providers.llm_service import LLMService
+from llm.providers.openrouter_provider import OpenRouterProvider
+from rag.rag_service import RAGService
+from rag.retriever import RAGRetriever
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 PDF_DIRECTORY = PROJECT_ROOT / "ingestion" / "docs"
+
+
+@st.cache_resource(show_spinner=False)
+def _build_cloud_rag_service(api_key: str) -> RAGService:
+    """在 Community Cloud 建立本機 embedding 與記憶體 Chroma 索引。"""
+    settings = load_settings()
+    embedder = FastEmbedder(model="BAAI/bge-small-zh-v1.5")
+    vector_store = ChromaVectorStore(
+        persist_directory=None,
+        collection_name="enterprise_docs_community_cloud",
+    )
+
+    # Community Cloud 不會連到開發者電腦的 Chroma，啟動時從 Git 專案內的 PDF 重建索引。
+    pdf_paths = sorted(PDF_DIRECTORY.glob("*.pdf"), key=lambda path: path.name)
+    if not pdf_paths:
+        raise FileNotFoundError(f"No reference PDF files found in {PDF_DIRECTORY}")
+    for pdf_path in pdf_paths:
+        chunks = chunk_pages(load_pdf(pdf_path), source=pdf_path.name)
+        vectors = embedder.embed_documents([chunk["text"] for chunk in chunks])
+        vector_store.replace_source(pdf_path.name, chunks, vectors)
+
+    provider = OpenRouterProvider(
+        api_key=api_key,
+        model=settings.openrouter.model,
+        base_url=settings.openrouter.base_url,
+        temperature=settings.generation.temperature,
+        max_tokens=settings.generation.num_predict,
+    )
+    return RAGService(
+        retriever=RAGRetriever(embedder, vector_store),
+        llm_service=LLMService(provider),
+        top_k=settings.rag.top_k,
+    )
+
+
+def _read_openrouter_api_key() -> str | None:
+    """從 Streamlit secrets 讀取金鑰，開發環境沒有 secrets 時回傳 None。"""
+    try:
+        api_key = st.secrets.get("OPENROUTER_API_KEY")
+    except Exception:
+        # 本機若沒有 secrets.toml，Streamlit 會在讀取 secrets 時拋出例外，這代表改用 FastAPI 模式。
+        return None
+    return str(api_key).strip() if api_key else None
 
 
 @st.cache_data(show_spinner=False)
@@ -25,7 +78,7 @@ def _load_pdf_page(pdf_path: str, page_number: int, modified_time: float) -> tup
         document.close()
 
 
-def _render_chat(api_base_url: str) -> None:
+def _render_chat(api_base_url: str, cloud_rag_service: RAGService | None) -> None:
     """呈現聊天紀錄、呼叫 FastAPI，並附上每個回答的引用與檢索文字。"""
     st.subheader("文件知識問答")
     st.caption("輸入文件相關問題，查看模型回答、來源頁碼和實際檢索片段。")
@@ -63,25 +116,27 @@ def _render_chat(api_base_url: str) -> None:
     with st.chat_message("assistant"):
         with st.spinner("正在檢索文件並產生回答…"):
             try:
-                response = requests.post(
-                    f"{api_base_url}/llm/chat",
-                    json={"message": question},
-                    # 本機模型生成可能需要較久，連線建立和模型回覆採不同期限。
-                    timeout=(5, 600),
-                )
-                response.raise_for_status()
-                result = response.json()
-            except requests.RequestException as exc:
-                st.error(
-                    "無法取得回答。請確認 FastAPI 已啟動，且 Ollama 與 Chroma 可正常使用。"
-                )
+                if cloud_rag_service is not None:
+                    result = cloud_rag_service.ask(question)
+                    answer = result.get("answer", "")
+                else:
+                    response = requests.post(
+                        f"{api_base_url}/llm/chat",
+                        json={"message": question},
+                        # 本機模型生成可能需要較久，連線建立和模型回覆採不同期限。
+                        timeout=(5, 600),
+                    )
+                    response.raise_for_status()
+                    result = response.json()
+                    answer = result.get("llm_response", "")
+            except (requests.RequestException, RuntimeError, ValueError, KeyError) as exc:
+                st.error("目前無法完成 RAG 查詢，請檢查所選模式的 API 或模型設定。")
                 st.caption(str(exc))
                 st.session_state.rag_messages.append(
                     {"role": "assistant", "content": "目前無法連線到 RAG API。"}
                 )
                 return
 
-        answer = result.get("llm_response", "")
         st.markdown(answer or "模型未回傳文字。")
         sources = result.get("sources", [])
         if sources:
@@ -193,26 +248,45 @@ def main() -> None:
     )
 
     with st.sidebar:
-        st.header("連線設定")
-        api_base_url = st.text_input(
-            "FastAPI 網址",
-            value="http://127.0.0.1:8000",
-            help="請輸入已啟動的 Enterprise RAG API 位址。",
-        ).rstrip("/")
-        try:
-            health = requests.get(f"{api_base_url}/openapi.json", timeout=3)
-            health.raise_for_status()
-            st.success("FastAPI 已連線")
-        except requests.RequestException:
-            st.warning("FastAPI 尚未連線")
+        st.header("執行模式")
+        api_key = _read_openrouter_api_key()
+        mode_options = ["本機 FastAPI", "Community Cloud / OpenRouter"]
+        default_mode = 1 if api_key else 0
+        mode = st.radio("選擇 RAG 執行環境", mode_options, index=default_mode)
+        api_base_url = ""
+        cloud_rag_service = None
+        if mode == "本機 FastAPI":
+            api_base_url = st.text_input(
+                "FastAPI 網址",
+                value="http://127.0.0.1:8000",
+                help="請輸入已啟動的 Enterprise RAG API 位址。",
+            ).rstrip("/")
+            try:
+                health = requests.get(f"{api_base_url}/openapi.json", timeout=3)
+                health.raise_for_status()
+                st.success("FastAPI 已連線")
+            except requests.RequestException:
+                st.warning("FastAPI 尚未連線")
+        elif not api_key:
+            st.error("請在 Streamlit App Secrets 設定 OPENROUTER_API_KEY。")
+        else:
+            try:
+                with st.spinner("首次啟動會下載中文 embedding 並建立 PDF 索引…"):
+                    cloud_rag_service = _build_cloud_rag_service(api_key)
+                st.success("OpenRouter 已設定，PDF 索引已就緒")
+            except Exception as exc:
+                st.error("雲端 RAG 初始化失敗。請查看 App logs。")
+                st.caption(str(exc))
         st.divider()
-        st.caption("FastAPI 提供問答服務，Ollama 負責本機生成與向量嵌入。")
+        st.caption(
+            "本機模式使用 FastAPI 與 Ollama。Community Cloud 模式使用 OpenRouter 和本機 FastEmbed。"
+        )
 
     chat_tab, documents_tab, architecture_tab = st.tabs(
         ["互動問答", "參考文件", "系統架構"]
     )
     with chat_tab:
-        _render_chat(api_base_url)
+        _render_chat(api_base_url, cloud_rag_service)
     with documents_tab:
         _render_reference_documents()
     with architecture_tab:

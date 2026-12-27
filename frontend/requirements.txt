@@ -1,0 +1,8 @@
+streamlit==1.68.0
+requests==2.34.2
+PyYAML==6.0.4
+pydantic==2.14.4
+PyMuPDF==2.2
+chromadb==1.5.9
+langchain-text-splitters==1.2.0
+fastembed==0.10.0
