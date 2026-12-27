@@ -20,6 +20,8 @@ class ChatResponse(BaseModel):
     user_message: str
     llm_response: str
     sources: list[SourceReference]
+    # 回傳每段實際檢索文字，供作品展示頁呈現 RAG 答案依據。
+    retrieved_contexts: list[str]
 
 # 定義一個依賴函數，用於從 FastAPI 的請求中獲取 RAGService 實例。
 def get_rag_service(request: Request) -> RAGService:
@@ -36,4 +38,5 @@ def chat_with_llm(
         user_message=body.message,
         llm_response=result["answer"],
         sources=result["sources"],
+        retrieved_contexts=result.get("retrieved_contexts", []),
     )

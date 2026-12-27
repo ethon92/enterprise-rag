@@ -7,3 +7,4 @@ PyMuPDF==2.2
 chromadb==1.5.9
 langchain-text-splitters==1.2.0
 ragas==0.4.4
+streamlit==1.68.0

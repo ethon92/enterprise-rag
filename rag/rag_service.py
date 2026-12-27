@@ -22,6 +22,7 @@ class RAGService:
                 # 使用者可能會問一些知識庫沒有的問題，這時候應該明確告訴使用者，而不是生成一個不正確的回答。
                 "answer": "\u76ee\u524d\u77e5\u8b58\u5eab\u6c92\u6709\u53ef\u4f9b\u6aa2\u7d22\u7684\u8cc7\u6599\uff0c\u8acb\u5148\u532f\u5165 PDF\u3002",
                 "sources": [],
+                "retrieved_contexts": [],
             }
 
         context_parts = []
@@ -64,4 +65,9 @@ class RAGService:
             f"Question: {question}"
         )
         answer = self.llm_service.ask(prompt)
-        return {"answer": answer, "sources": sources}
+        return {
+            "answer": answer,
+            "sources": sources,
+            # 前端可展開顯示實際送進 LLM 的內容，讓使用者檢查答案引用依據。
+            "retrieved_contexts": [match["text"] for match in matches],
+        }
