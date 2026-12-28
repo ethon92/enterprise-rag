@@ -19,7 +19,7 @@ def _lexical_terms(text: str) -> set[str]:
     return terms
 
 
-# RAGRetriever 類用於從向量存儲中檢索與問題相關的文檔。
+# RAGRetriever 負責將使用者問題與向量資料庫中的文檔進行檢索，並返回最相關的文檔列表。
 class RAGRetriever:
     def __init__(self, embedder: OllamaEmbedder, vector_store: ChromaVectorStore):
         self.embedder = embedder
