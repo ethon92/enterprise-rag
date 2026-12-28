@@ -1,5 +1,6 @@
 """提供 Enterprise RAG 作品展示介面，並透過 HTTP 呼叫 FastAPI 後端。"""
 
+import logging
 from pathlib import Path
 import sys
 
@@ -24,6 +25,7 @@ from rag.retriever import RAGRetriever
 
 
 PDF_DIRECTORY = PROJECT_ROOT / "ingestion" / "docs"
+LOGGER = logging.getLogger(__name__)
 
 
 @st.cache_resource(show_spinner=False)
@@ -51,7 +53,8 @@ def _build_cloud_rag_service(api_key: str) -> RAGService:
         base_url=settings.openrouter.base_url,
         temperature=settings.generation.temperature,
         # 雲端輸出預算和 Ollama 的 num_predict 分離，避免推理 token 吃掉可見回答空間。
-        max_tokens=settings.openrouter.max_tokens,
+        # 舊版設定物件可能尚未包含此欄位；以安全預設值維持部署相容。
+        max_tokens=getattr(settings.openrouter, "max_tokens", 2048),
     )
     return RAGService(
         retriever=RAGRetriever(embedder, vector_store),
@@ -126,6 +129,9 @@ def _render_chat(api_base_url: str, cloud_rag_service: RAGService | None) -> Non
                     result = cloud_rag_service.ask(question)
                     answer = result.get("answer", "")
                 else:
+                    # 雲端初始化失敗時，api_base_url 會是空字串；不可把它組成相對路徑送出 HTTP 請求。
+                    if not api_base_url:
+                        raise RuntimeError("目前選取的 RAG 服務尚未初始化")
                     response = requests.post(
                         f"{api_base_url}/llm/chat",
                         json={"message": question},
@@ -135,11 +141,12 @@ def _render_chat(api_base_url: str, cloud_rag_service: RAGService | None) -> Non
                     response.raise_for_status()
                     result = response.json()
                     answer = result.get("llm_response", "")
-            except (requests.RequestException, RuntimeError, ValueError, KeyError) as exc:
-                st.error("目前無法完成 RAG 查詢，請檢查所選模式的 API 或模型設定。")
-                st.caption(str(exc))
+            except Exception:
+                # 詳細例外只寫入 Streamlit App logs；頁面僅顯示一般使用者可採取的提示。
+                LOGGER.exception("RAG 查詢失敗")
+                st.error("目前無法完成查詢，請稍後再試；若持續發生，請聯絡系統管理者。")
                 st.session_state.rag_messages.append(
-                    {"role": "assistant", "content": "目前無法連線到 RAG API。"}
+                    {"role": "assistant", "content": "目前服務暫時無法回答，請稍後再試。"}
                 )
                 return
 
@@ -188,9 +195,9 @@ def _render_reference_documents() -> None:
         _, _, page_count = _load_pdf_page(
             str(selected_path), 1, selected_path.stat().st_mtime
         )
-    except (OSError, RuntimeError, ValueError) as exc:
-        st.error("PDF 無法開啟，請確認文件完整且格式正確。")
-        st.caption(str(exc))
+    except (OSError, RuntimeError, ValueError):
+        LOGGER.exception("參考 PDF 載入失敗")
+        st.error("參考文件暫時無法開啟，請稍後再試。")
         return
 
     controls = st.columns([1, 1, 3])
@@ -214,9 +221,9 @@ def _render_reference_documents() -> None:
         page_image, page_text, _ = _load_pdf_page(
             str(selected_path), page_number, selected_path.stat().st_mtime
         )
-    except (OSError, RuntimeError, ValueError) as exc:
-        st.error("PDF 頁面轉譯失敗。")
-        st.caption(str(exc))
+    except (OSError, RuntimeError, ValueError):
+        LOGGER.exception("參考 PDF 頁面轉譯失敗")
+        st.error("目前無法顯示這一頁，請改選其他頁面或稍後再試。")
         return
 
     st.image(page_image, caption=f"{selected_path.stem} · 第 {page_number} 頁")
@@ -280,9 +287,9 @@ def main() -> None:
                 with st.spinner("首次啟動會下載中文 embedding 並建立 PDF 索引…"):
                     cloud_rag_service = _build_cloud_rag_service(api_key)
                 st.success("OpenRouter 已設定，PDF 索引已就緒")
-            except Exception as exc:
+            except Exception:
+                LOGGER.exception("雲端 RAG 初始化失敗")
                 st.error("雲端 RAG 初始化失敗。請查看 App logs。")
-                st.caption(str(exc))
         st.divider()
         st.caption(
             "本機模式使用 FastAPI 與 Ollama。Community Cloud 模式使用 OpenRouter 和本機 FastEmbed。"
