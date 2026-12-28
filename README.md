@@ -40,7 +40,6 @@ enterprise-rag/
 | 類別 | 技術 / 套件 | 版本 | 用途 |
 |---|---|---|---|
 | **語言與環境** | Python | `3.11.15` | 核心後端、文件處理、RAG、前端與評估 |
-| | uv | — | Python 套件管理與指令執行 |
 | | Node.js | `24` | GitHub Actions 執行 Playwright 喚醒腳本 |
 | **前端展示** | Streamlit | `1.68.0` | 互動問答、PDF 檢視器、模式切換與架構說明 |
 | **後端 API** | FastAPI | `0.166.0` | 提供 `POST /llm/chat` REST API 與生命週期管理 |
