@@ -16,9 +16,6 @@ generation:
   temperature: 0.2
   num_predict: 1024
 
-embedding:
-  model: bge-m3:latest
-
 # 這裡設定了向量數據庫的集合名稱和持久化目錄。集合名稱用於在向量數據庫中組織和管理不同的數據集，持久化目錄則指定了向量數據庫的存儲位置。
 chroma:
   collection: enterprise_docs
