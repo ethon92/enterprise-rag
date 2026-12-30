@@ -10,12 +10,10 @@ class OllamaSettings(BaseModel):
 
 
 class OpenRouterSettings(BaseModel):
-    """保存雲端聊天模型的 API 設定與獨立輸出 token 上限。"""
+    """保存雲端聊天模型的 API 設定"""
 
     base_url: str = "https://openrouter.ai/api/v1"
     model: str = "openrouter/free"
-    # OpenRouter 的部分路由會把輸出 token 用於內部推理，需保留足夠空間產生可見回答。
-    max_tokens: int = 2048
 
 
 class GenerationSettings(BaseModel):

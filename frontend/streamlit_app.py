@@ -52,9 +52,7 @@ def _build_cloud_rag_service(api_key: str) -> RAGService:
         model=settings.openrouter.model,
         base_url=settings.openrouter.base_url,
         temperature=settings.generation.temperature,
-        # 雲端輸出預算和 Ollama 的 num_predict 分離，避免推理 token 吃掉可見回答空間。
-        # 舊版設定物件可能尚未包含此欄位；以安全預設值維持部署相容。
-        max_tokens=getattr(settings.openrouter, "max_tokens", 2048),
+        max_tokens=settings.generation.num_predict,
     )
     return RAGService(
         retriever=RAGRetriever(embedder, vector_store),

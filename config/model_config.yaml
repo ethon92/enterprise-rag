@@ -7,8 +7,6 @@ ollama:
 openrouter:
   base_url: https://openrouter.ai/api/v1
   model: openrouter/free
-  # OpenRouter 的輸出上限獨立設定，避免推理 token 用完後沒有可顯示的回答。
-  max_tokens: 2048
 
 # 這裡設定了生成文本的溫度和預測的 token 數量。溫度越低，生成的文本越保守；溫度越高，生成的文本越多樣化。
 # num_predict 設定了模型在生成回答時最多可以預測的 token 數量。
