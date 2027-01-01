@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import yaml
@@ -60,8 +61,33 @@ class Settings(BaseModel):
     # 評估設定沿用同一份 YAML，避免資料集及 judge 參數散落在程式碼中。
     evaluation: EvaluationSettings
 
-# 定義一個函數，用於從 "model_config.yaml" 文件中加載設置，並返回一個 Settings 實例。
+
+def _apply_env_overrides(data: dict) -> dict:
+    """套用環境變數覆寫 YAML 設定，讓容器部署不需修改設定檔即可切換連線位址與模型。
+
+    未設定或僅含空白字元的環境變數會被忽略，以維持本機開發環境的 YAML 預設行為。
+    """
+    env_mappings = (
+        ("ollama", "base_url", "OLLAMA_BASE_URL"),
+        ("ollama", "model", "OLLAMA_MODEL"),
+        ("embedding", "model", "EMBEDDING_MODEL"),
+        ("chroma", "collection", "CHROMA_COLLECTION"),
+        ("chroma", "persist_directory", "CHROMA_PERSIST_DIRECTORY"),
+    )
+    for section, key, env_name in env_mappings:
+        raw_value = os.getenv(env_name)
+        if raw_value is None:
+            continue
+        cleaned_value = raw_value.strip()
+        if not cleaned_value:
+            continue
+        data.setdefault(section, {})[key] = cleaned_value
+    return data
+
+
+# 讀取 "model_config.yaml" 並套用選填環境變數覆寫，經 Pydantic 驗證後回傳 Settings 實例。
 def load_settings() -> Settings:
     config_path = Path(__file__).with_name("model_config.yaml")
     data = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    data = _apply_env_overrides(data)
     return Settings.model_validate(data)

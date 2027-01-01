@@ -1,0 +1,31 @@
+# 版本控制與 CI 設定
+.git/
+.github/
+
+# 本機 Python 環境與快取，避免複製龐大或平台綁定的套件進入建置 context
+.venv/
+.python-runtime/
+.uv-cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 機密與本機環境變數，容器設定改由 docker-compose 或執行時環境變數注入
+.env
+.streamlit/secrets.toml
+
+# 執行期資料與輸出，容器內改用 named volume 持久化與自動初始化
+chroma_db/
+reports/
+evaluation/
+scripts/
+check/
+
+# 文件、說明與本機批次檔
+*.bat
+*.log
+AGENTS.md
+README.md
+Dockerfile
+docker-compose.yml
+.dockerignore

@@ -1,6 +1,7 @@
 """提供 Enterprise RAG 作品展示介面，並透過 HTTP 呼叫 FastAPI 後端。"""
 
 import logging
+import os
 from pathlib import Path
 import sys
 
@@ -66,7 +67,7 @@ def _read_openrouter_api_key() -> str | None:
     try:
         api_key = st.secrets.get("OPENROUTER_API_KEY")
     except Exception:
-        # 本機若沒有 secrets.toml，Streamlit 會在讀取 secrets 時拋出例外，這代表改用 FastAPI 模式。
+        # 本機或容器若沒有 secrets.toml，Streamlit 會在讀取 secrets 時拋出例外，這代表改用 FastAPI 模式。
         return None
     return str(api_key).strip() if api_key else None
 
@@ -267,9 +268,11 @@ def main() -> None:
         api_base_url = ""
         cloud_rag_service = None
         if mode == "本機 FastAPI":
+            # 容器環境可透過 API_BASE_URL 指向 Compose 服務名稱（如 http://api:8000），本機仍預設 127.0.0.1。
+            default_api_url = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
             api_base_url = st.text_input(
                 "FastAPI 網址",
-                value="http://127.0.0.1:8000",
+                value=default_api_url,
                 help="請輸入已啟動的 Enterprise RAG API 位址。",
             ).rstrip("/")
             try:

@@ -1,3 +1,4 @@
+# 建置docker image時使用的套件
 streamlit==1.68.0
 requests==2.34.2
 PyYAML==6.0.4
